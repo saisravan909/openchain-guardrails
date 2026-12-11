@@ -13,7 +13,7 @@
 
 ## Executive Summary
 
-Open source compliance programs rarely fail from a shortage of policy documents. They fail in the drift between static internal wikis, manual review queues, and distributed engineering repositories.
+Open source compliance programs rarely fail from a shortage of policy documents. They fail in the gap between static internal wikis, manual review queues, and distributed engineering repositories.
 
 **OpenChain Guardrails** demonstrates a vendor-neutral, self-validating architecture that operationalizes **OpenChain License Compliance (ISO/IEC 5230)** and **OpenChain Security Assurance (ISO/IEC 18974)** directly inside version control:
 
