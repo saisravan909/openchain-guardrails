@@ -1,0 +1,122 @@
+# SPDX-License-Identifier: Apache-2.0
+name: OpenChain Conformance CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docs-as-code-lint:
+    name: Docs-as-Code Linting
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Lint Markdown compliance playbooks
+        uses: DavidAnson/markdownlint-cli2-action@v16
+        with:
+          globs: |
+            README.md
+            CONTRIBUTING.md
+            SECURITY.md
+            docs/**/*.md
+
+  policy-as-code-gate:
+    name: OpenChain Policy-as-Code Gate (OPA)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Open Policy Agent (OPA)
+        run: |
+          curl -L -o opa https://openpolicyagent.org/downloads/v0.68.0/opa_linux_amd64_static
+          chmod 755 ./opa
+          sudo mv ./opa /usr/local/bin/opa
+          opa version
+
+      - name: Collect Repository Compliance Posture
+        id: posture
+        run: |
+          python3 - << 'EOF'
+          import json, os
+
+          def file_non_empty(path):
+              return os.path.isfile(path) and os.path.getsize(path) > 20
+
+          license_text = ""
+          if os.path.isfile("LICENSE"):
+              with open("LICENSE", "r", encoding="utf-8", errors="ignore") as f:
+                  license_text = f.read()
+
+          spdx_count = 0
+          for root, _, files in os.walk("."):
+              if ".git" in root:
+                  continue
+              for name in files:
+                  if name.endswith((".rego", ".py", ".sh", ".yml", ".yaml")):
+                      p = os.path.join(root, name)
+                      with open(p, "r", encoding="utf-8", errors="ignore") as fh:
+                          if "SPDX-License-Identifier:" in fh.read(500):
+                              spdx_count += 1
+
+          posture = {
+              "repository": os.environ.get("GITHUB_REPOSITORY", "local/openchain-guardrails"),
+              "commit_sha": os.environ.get("GITHUB_SHA", "local-dev"),
+              "controls": {
+                  "has_license": file_non_empty("LICENSE"),
+                  "is_approved_osi_license": ("Apache License" in license_text or "MIT License" in license_text),
+                  "has_contributing_guide": file_non_empty("CONTRIBUTING.md"),
+                  "has_security_policy": file_non_empty("SECURITY.md"),
+                  "has_codeowners": file_non_empty("CODEOWNERS") or file_non_empty(".github/CODEOWNERS"),
+                  "has_openchain_playbook": file_non_empty("docs/openchain-playbook.md"),
+                  "has_pr_template": file_non_empty(".github/PULL_REQUEST_TEMPLATE.md"),
+                  "spdx_tagged_files": spdx_count
+              }
+          }
+
+          with open("repo-posture.json", "w", encoding="utf-8") as out:
+              json.dump(posture, out, indent=2)
+
+          print(json.dumps(posture, indent=2))
+          EOF
+
+      - name: Evaluate OpenChain Policy Rules
+        run: |
+          opa eval \
+            --format pretty \
+            --data policies/openchain.rego \
+            --input repo-posture.json \
+            "data.openchain.conformance.report" > conformance-report.json
+
+          cat conformance-report.json
+
+          DENY_COUNT=$(opa eval --format raw --data policies/openchain.rego --input repo-posture.json "count(data.openchain.conformance.deny)")
+          echo "Policy Violations Found: $DENY_COUNT"
+
+          cat << EOF >> $GITHUB_STEP_SUMMARY
+          ## OpenChain Conformance Evaluation Summary
+          - **Standards Evaluated:** OpenChain ISO/IEC 5230 & ISO/IEC 18974
+          - **Policy Violations:** $DENY_COUNT
+          EOF
+
+          if [ "$DENY_COUNT" -ne "0" ]; then
+            echo "::error::OpenChain conformance check failed. Review conformance-report.json for remediation steps."
+            exit 1
+          fi
+
+      - name: Upload Continuous Assurance Evidence Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: openchain-conformance-evidence
+          path: |
+            repo-posture.json
+            conformance-report.json
