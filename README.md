@@ -119,6 +119,16 @@ Organizations can adopt this blueprint incrementally without disrupting active d
 
 ---
 
+## Try It Yourself: 60-Second Conference Hands-On Guide
+
+Evaluators and attendees can test these guardrails directly in GitHub with zero local installation:
+
+1. **Fork & Generate Live Evidence:** Click **Fork** at the top right, open the **Actions** tab on your fork, and run **OpenChain Conformance CI**. Download the `openchain-conformance-evidence` artifact at the bottom of the run to inspect `conformance-report.json`, `repo-posture.json`, and `sbom.spdx.json`.
+2. **Simulate Compliance Drift:** In your fork, create a new branch and delete `SECURITY.md` (or remove an `SPDX-License-Identifier` header). Open a Pull Request and watch the OPA Policy Gate block the merge with exact OpenChain ISO/IEC 5230 and 18974 remediation guidance.
+3. **Inspect Negative Policy Tests:** Review `sandbox/non-compliant-example.json`, which CI automatically evaluates on every push to verify that missing governance controls trigger deterministic policy denials.
+4. **Bootstrap Your Own Repo:** Enable or use this repository as a GitHub template to apply OpenChain Docs-as-Code and Policy-as-Code guardrails to an existing project.
+
+---
 ## Repository Layout
 
 * `docs/openchain-playbook.md` — Living contributor and maintainer guide explaining OpenChain obligations in plain engineering terms.
