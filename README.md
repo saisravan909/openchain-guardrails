@@ -59,3 +59,76 @@ flowchart LR
     style Governance fill:#f4f7fb,stroke:#2b579a,stroke-width:1.5px
     style CI fill:#f3faf6,stroke:#1e7e34,stroke-width:1.5px
     style Outcomes fill:#fdf8f2,stroke:#b45309,stroke-width:1.5px
+```
+
+---
+
+## Pull Request Self-Service Feedback Loop
+
+Instead of waiting days for an OSPO manual review ticket, developers receive immediate, actionable verification in seconds:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Dev as Developer
+    participant PR as Pull Request
+    participant CI as OpenChain CI Gate
+    participant OPA as OPA Policy Engine
+    participant Audit as Evidence Store
+
+    Dev->>PR: Push commit & open PR
+    PR->>CI: Trigger conformance workflow
+    par Parallel Verification
+        CI->>CI: Lint playbooks & PR templates (Markdownlint/Vale)
+        CI->>CI: Generate repository posture & SPDX/SBOM snapshot
+    end
+    CI->>OPA: Evaluate snapshot against policies/openchain.rego
+    alt Non-Compliant Posture Detected
+        OPA-->>CI: Return specific rule violation & remediation hint
+        CI-->>PR: Block merge & post actionable fix instructions
+        Dev->>PR: Apply fix & push update
+    else Conformance Verified
+        OPA-->>CI: Pass (ISO/IEC 5230 & 18974 checks satisfied)
+        CI->>Audit: Export conformance-report.json artifact
+        CI-->>PR: Approve check & unblock merge
+    end
+```
+
+---
+
+## OpenChain Control Mapping Matrix
+
+This repository enforces concrete technical controls mapped directly to OpenChain international standards:
+
+| OpenChain Requirement | Standard Reference | Docs-as-Code Control | Policy-as-Code Control (`policies/openchain.rego`) |
+| :--- | :--- | :--- | :--- |
+| **Program Foundation & Awareness** | ISO/IEC 5230 §3.1 | `docs/openchain-playbook.md` linted on every PR | Verifies playbook and `CONTRIBUTING.md` exist and are non-empty |
+| **Defined Roles & Escalation** | ISO/IEC 5230 §3.2 | Clear OSPO escalation paths in playbook | Enforces presence of `CODEOWNERS` for governance files |
+| **License & Artifact Compliance** | ISO/IEC 5230 §3.3 / §3.4 | Standardized PR checklist in `PULL_REQUEST_TEMPLATE.md` | Verifies OSI-approved `LICENSE` and SPDX identifier hygiene |
+| **Vulnerability Disclosure & Security** | ISO/IEC 18974 §3.1 / §3.2 | Security reporting instructions in `SECURITY.md` | Enforces `SECURITY.md` presence and SBOM generation gate |
+
+---
+
+## Phased Enterprise Rollout Model (Crawl, Walk, Run)
+
+Organizations can adopt this blueprint incrementally without disrupting active delivery teams:
+
+* **Phase 1 — Crawl (Visibility & Living Docs):** Deploy `docs/openchain-playbook.md` and run CI checks in non-blocking advisory mode to establish baseline telemetry across repositories.
+* **Phase 2 — Walk (Scoped Enforcement):** Enforce blocking PR gates on new repositories, external-facing open-source releases, and regulated product lines.
+* **Phase 3 — Run (Continuous Assurance):** Aggregate `conformance-report.json` outputs across all repositories into an OSPO dashboard to automate OpenChain self-certification and customer assurance packages.
+
+---
+
+## Repository Layout
+
+* `docs/openchain-playbook.md` — Living contributor and maintainer guide explaining OpenChain obligations in plain engineering terms.
+* `policies/openchain.rego` — Declarative Open Policy Agent (OPA) policy verifying repository compliance posture.
+* `.github/workflows/openchain-conformance.yml` — Self-contained CI pipeline executing Docs-as-Code linting, OPA evaluation, and evidence artifact generation.
+* `.github/PULL_REQUEST_TEMPLATE.md` — Developer self-attestation checklist embedded directly into the pull request workflow.
+* `CONTRIBUTING.md`, `SECURITY.md`, `CODEOWNERS` — Baseline governance artifacts validated automatically by the pipeline.
+
+---
+
+## License
+
+Released under the [Apache License 2.0](LICENSE).
