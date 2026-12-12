@@ -1,0 +1,14 @@
+{
+  "repository": "example-org/legacy-service-drift",
+  "commit_sha": "a1b2c3d4e5f6",
+  "controls": {
+    "has_license": true,
+    "is_approved_osi_license": true,
+    "has_contributing_guide": true,
+    "has_security_policy": false,
+    "has_codeowners": false,
+    "has_openchain_playbook": false,
+    "has_pr_template": true,
+    "spdx_tagged_files": 0
+  }
+}
