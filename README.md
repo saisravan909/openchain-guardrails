@@ -123,17 +123,18 @@ Organizations can adopt this blueprint incrementally without disrupting active d
 
 Evaluators and attendees can test these guardrails directly in GitHub with zero local installation:
 
-1. **Fork & Generate Live Evidence:** Click **Fork** at the top right, open the **Actions** tab on your fork, and run **OpenChain Conformance CI**. Download the `openchain-conformance-evidence` artifact at the bottom of the run to inspect `conformance-report.json`, `repo-posture.json`, and `sbom.spdx.json`.
-2. **Simulate Compliance Drift:** In your fork, create a new branch and delete `SECURITY.md` (or remove an `SPDX-License-Identifier` header). Open a Pull Request and watch the OPA Policy Gate block the merge with exact OpenChain ISO/IEC 5230 and 18974 remediation guidance.
+1. **Fork or Use Template:** Click **Use this template** (or **Fork**) at the top right, open the **Actions** tab, and trigger **OpenChain Conformance CI**. Download the `openchain-conformance-evidence` artifact at the bottom of the run to inspect `conformance-report.json`, `repo-posture.json`, and `sbom.spdx.json`.
+2. **Simulate Compliance Drift:** In your copy, create a new branch and delete `SECURITY.md` (or remove an `SPDX-License-Identifier` header). Open a Pull Request and watch the OPA Policy Gate block the merge with exact OpenChain ISO/IEC 5230 and 18974 remediation guidance.
 3. **Inspect Negative Policy Tests:** Review `sandbox/non-compliant-example.json`, which CI automatically evaluates on every push to verify that missing governance controls trigger deterministic policy denials.
-4. **Bootstrap Your Own Repo:** Enable or use this repository as a GitHub template to apply OpenChain Docs-as-Code and Policy-as-Code guardrails to an existing project.
 
 ---
+
 ## Repository Layout
 
 * `docs/openchain-playbook.md` — Living contributor and maintainer guide explaining OpenChain obligations in plain engineering terms.
 * `policies/openchain.rego` — Declarative Open Policy Agent (OPA) policy verifying repository compliance posture.
-* `.github/workflows/openchain-conformance.yml` — Self-contained CI pipeline executing Docs-as-Code linting, OPA evaluation, and evidence artifact generation.
+* `sandbox/non-compliant-example.json` — Negative test fixture simulating repository drift for automated policy verification.
+* `.github/workflows/openchain-conformance.yml` — Self-contained CI pipeline executing Docs-as-Code linting, SPDX SBOM generation, OPA evaluation, and evidence artifact export.
 * `.github/PULL_REQUEST_TEMPLATE.md` — Developer self-attestation checklist embedded directly into the pull request workflow.
 * `CONTRIBUTING.md`, `SECURITY.md`, `CODEOWNERS` — Baseline governance artifacts validated automatically by the pipeline.
 
