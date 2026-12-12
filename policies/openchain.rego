@@ -44,6 +44,10 @@ deny contains msg if {
 	msg := "[ISO/IEC 5230 §3.4] No SPDX-License-Identifier headers detected in source/policy files."
 }
 
+deny contains msg if {
+	not input.controls.has_spdx_sbom
+	msg := "[ISO/IEC 18974 §3.2] Missing SPDX SBOM artifact (sbom.spdx.json) for component and vulnerability tracking."
+}
 compliant if {
 	count(deny) == 0
 }
